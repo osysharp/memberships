@@ -1,0 +1,48 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+
+/// What the kit keeps about one person, across memberships, admissions and changes: the memberships they hold, the
+/// times they came in, and the one call a privacy request erases them all with.
+public static class MembershipRecords {
+  // ── erasure ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// Remove every membership `person` holds — with its changes, the people on it and every check-in on it — their own
+  /// check-ins on anybody's, and their place on others' memberships: a privacy erasure (Osysharp.Privacy.Memberships
+  /// calls it). The visits on a counted one are Osysharp.PrepaidCredits' and go with that kit's erasure. Answers how
+  /// many rows went.
+  [Server, Authorize(SellsMemberships)]
+  [SuppressWarning("cost-unbounded-read")]   // an erasure takes every row of one person, however many there are
+  public static int EraseOf(Principal person) {
+    var n = 0;
+    var held = Membership.Where(m => m.Holder == person).Select(m => m.Id).ToList();
+    foreach (var a in Admission.Where(a => a.Person == person || (a.Membership != null && held.Contains(a.Membership.Id))).ToList()) { a.Delete(); n = n + 1; }
+    foreach (var c in MembershipChange.Where(c => held.Contains(c.Membership.Id) || c.To == person).ToList()) { c.Delete(); n = n + 1; }
+    foreach (var x in MembershipMember.Where(x => x.Member == person || held.Contains(x.Membership.Id)).ToList()) { x.Delete(); n = n + 1; }
+    // Another person's membership made from one of these (a transfer) forgets where it came from.
+    foreach (var c in MembershipChange.Where(c => c.Made != null && held.Contains(c.Made.Id)).ToList()) { c.Made = null; }
+    foreach (var m in Membership.Where(m => !held.Contains(m.Id) && ((m.RenewalOf != null && held.Contains(m.RenewalOf.Id))
+                                         || (m.TransferredFrom != null && held.Contains(m.TransferredFrom.Id)))).ToList()) {
+      m.RenewalOf = null;
+      m.TransferredFrom = null;
+    }
+    var theirs = Membership.Where(m => held.Contains(m.Id)).ToList();
+    foreach (var m in theirs) { m.RenewalOf = null; m.TransferredFrom = null; }
+    UnitOfWork.Commit();
+    foreach (var m in theirs) { m.Delete(); n = n + 1; }
+    return n;
+  }
+
+  /// Every membership `person` holds or shares, that the caller may see (at most 50) — newest first.
+  public static List<Membership> MembershipsOf(Principal person) {
+    var shared = MembershipMember.Where(x => x.Member == person).Select(x => x.Membership.Id).Take(50).ToList();
+    return Membership.Include(m => m.Plan).Include(m => m.Credits).Include(m => m.Holder)
+      .Where(m => m.Holder == person || shared.Contains(m.Id))
+      .OrderByDescending(m => m.SoldAt).Take(50).ToList();
+  }
+
+  /// The admissions of `person` (at most `take`), newest first — what they used and when.
+  public static List<Admission> AdmissionsOf(Principal person, int take = 50) {
+    return Admission.Include(a => a.Membership.Plan).Where(a => a.Person == person).OrderByDescending(a => a.At).Take(take).ToList();
+  }
+}

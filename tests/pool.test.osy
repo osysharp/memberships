@@ -36,6 +36,6 @@ int HeardCount(string what) { return Heard.Count(h => h.Event == what); }
 /// Sell `plan` to `holder` as the cashier.
 Membership Sold(Principal holder, string plan) {
   Membership? m = null;
-  runas(Cass) { m = SellMembership(holder, Plan(plan)); }
+  runas(Cass) { m = Membership.Sell(holder, Plan(plan)); }
   return m!;
 }

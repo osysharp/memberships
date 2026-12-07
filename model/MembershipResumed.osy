@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// A paused membership runs again; its end moved by the days it was paused.
+[Event("Membership resumed")]
+public sealed class MembershipResumed { public Membership Membership; public int Days; }

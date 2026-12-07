@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// A membership was given to somebody else: `To` is theirs now.
+[Event("Membership transferred")]
+public sealed class MembershipTransferred { public Membership From; public Membership To; }

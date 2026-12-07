@@ -1,0 +1,13 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+
+/// Somebody the desk may look up.
+public class MemberLine {
+  public Guid Id;
+  public string Name = "";
+  public string Email = "";
+
+  /// A person's name as a page writes it.
+  internal static string NameOf(Principal p) { return p.DisplayName != null && p.DisplayName != "" ? p.DisplayName : p.Email; }
+}

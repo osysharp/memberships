@@ -35,8 +35,8 @@ each use is a line in its holder's statement, and they count in the value still 
 ```osy
 // app.osy
 use Osysharp.Identity@0;
-use Osysharp.PrepaidCredits@0;
-use Osysharp.Memberships@0;
+use Osysharp.PrepaidCredits@1;
+use Osysharp.Memberships@1;
 ```
 
 ```osy
@@ -51,19 +51,20 @@ policy SpendsCredits => IsGate;
 app.Memberships = new MembershipsSetup { NoticeDays = 7, MembersMayPause = true, MembersCheckIn = true };
 
 // At the counter, or when an order is paid (the order line as the reference):
-var m = SellMembership(person, MembershipPlan.Single(p => p.Name == "Monthly"), reference: "order-1041-1");
+var m = Membership.Sell(person, MembershipPlan.Single(p => p.Name == "Monthly"), reference: "order-1041-1");
 
 // At the door:
-var a = CheckIn(person, "Main entrance");
+var a = Admission.CheckIn(person, "Main entrance");
 var says = a.State == AdmissionState.Admitted ? "Welcome" : a.Reason;
 
 // Renewing by itself: charge the kept card, then renew.
-[On] void RenewWhenDue(MembershipRenewalDue e) { RenewMembership(e.Membership); }
+[On] void RenewWhenDue(MembershipRenewalDue e) { e.Membership.Renew(); }
 ```
 
-From code: `EntryFor(person)` (may they enter — nothing used), `PauseMembership(m, until)`, `ResumeMembership(m)`,
-`ExtendMembership(m, until, "why")`, `EndMembership(m, "why")`, `TransferMembership(m, other)`, `AddToMembership(m,
-person)`, `UndoAdmission(a)`, `UnusedValueOf(m)`, `MembershipsOf(person)`, `AdmissionsToday()`. Events:
+From code: `MembershipEntry.OfPerson(person)` (may they enter — nothing used), `MembershipChange.Pause(m, until)`, `MembershipChange.Resume(m)`,
+`MembershipChange.Extend(m, until, "why")`, `MembershipChange.End(m, "why")`, `MembershipChange.Transfer(m, other)`,
+`MembershipMember.Enrol(m, person)`, `MembershipChange.UndoAdmission(a)`, `m.UnusedValue()`, `MembershipRecords.MembershipsOf(person)`,
+`MembershipDesk.AdmissionsToday()`. Events:
 `MembershipSold`, `MemberAdmitted`, `AdmissionRefused`, `MembershipPaused`, `MembershipResumed`, `MembershipEndingSoon`,
 `MembershipRenewalDue`, `MembershipRenewed`, `MembershipEnded`, `MembershipTransferred`.
 
@@ -106,12 +107,12 @@ using Osysharp.Workflow;
 [Test(Pool)]
 [runas(Cass)]
 void a_monthly_membership_runs_a_month_from_today() {
-  var m = SellMembership(Ada, Plan("Monthly"), "till-1");
+  var m = Membership.Sell(Ada, Plan("Monthly"), "till-1");
   Assert.True(m.Unlimited);
   Assert.True(m.ValidUntil > DateTime.UtcNow.AddDays(27));
   Assert.True(m.ValidUntil < DateTime.UtcNow.AddDays(32));
   Assert.Equal(45m, m.Price);
-  Assert.True(EntryFor(Ada).CanEnter);
+  Assert.True(MembershipEntry.OfPerson(Ada).CanEnter);
 }
 ```
 
@@ -129,17 +130,17 @@ using Osysharp.Workflow;
 void a_swimmer_pauses_their_monthly_and_its_end_moves_by_the_days_it_was_paused() {
   var m = Sold(Ada, "Monthly");
   var end = m.ValidUntil.Value;
-  PauseMembership(m, DateTime.UtcNow.AddDays(14), "Broken arm");
+  MembershipChange.Pause(m, DateTime.UtcNow.AddDays(14), "Broken arm");
   var paused = CheckInAsTheGate(Ada);
   Assert.Equal(AdmissionState.Refused, paused.State);
   Assert.True(paused.Reason.StartsWith("Monthly is paused until "));
   TestClock.Advance(TimeSpan.FromDays(6));
-  ResumeMembership(m, "Back early");
+  MembershipChange.Resume(m, "Back early");
   var resumed = Membership.Single(x => x.Id == m.Id);
   Assert.Equal(end.AddDays(6), resumed.ValidUntil.Value);
   Assert.Equal(6, resumed.PausedDays);
   Assert.Equal(AdmissionState.Admitted, CheckInAsTheGate(Ada).State);
-  var trail = ChangesTo(m);
+  var trail = m.History();
   Assert.Equal(MembershipChangeKind.Resume, trail[0].Kind);
   Assert.Equal("Broken arm", trail[1].Reason);
   Assert.Equal(Ada.Id, trail[1].By.Id);
@@ -158,7 +159,7 @@ using Osysharp.Workflow;
 [Test(Pool)]
 [runas(Cass)]
 void even_the_cashier_cannot_write_a_membership_s_dates_or_visits_directly() {
-  var m = SellMembership(Ada, Plan("Ten swims"));
+  var m = Membership.Sell(Ada, Plan("Ten swims"));
   Assert.Denied(() => { m.ValidUntil = DateTime.UtcNow.AddYears(5); UnitOfWork.Commit(); });
   Assert.Denied(() => { m.ValidFrom = DateTime.UtcNow; UnitOfWork.Commit(); });
   Assert.Denied(() => { m.PausedDays = 0; m.PausedAt = DateTime.UtcNow; UnitOfWork.Commit(); });

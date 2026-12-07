@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// THE SEAM — who lets people in: checks somebody in (using a visit) and reads everybody's memberships. Nobody, until the
+/// app says: `policy AdmitsMembers => IsGate;`.
+virtual policy AdmitsMembers => false;

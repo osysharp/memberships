@@ -1,0 +1,53 @@
+namespace Osysharp.Memberships;
+
+/// A kind of membership on sale: "Day ticket" (1 day), "Monthly" (1 month), "Ten visits" (10 visits within 12 months),
+/// "Family year" (1 year, up to 4 people).
+public entity MembershipPlan {
+  [Required, Unique, MaxLength(80)] string Name;
+  [MaxLength(300)] string Description = "";
+  /// What it costs — shown on the pages; money itself moves through the app's payments.
+  [Min(0)] decimal Price = 0;
+  [MaxLength(3)] string Currency = "";
+  /// How long it lasts: `Periods` × `Period`.
+  [Min(1), Max(120)] int Periods = 1;
+  PlanPeriod Period = PlanPeriod.Month;
+  /// Visits it holds; 0 lets its holder in as often as they like while it lasts.
+  [Min(0), Max(1000)] int Visits = 0;
+  /// It starts on the first visit rather than when it is sold — a ten-visit card, a gift.
+  bool StartsOnFirstVisit = false;
+  /// How many days in all it may be paused; 0: it cannot be.
+  [Min(0), Max(365)] int MaxPauseDays = 0;
+  /// How many people it lets in — 1, or more for a family or a pair. Besides the holder, the others are added by name.
+  [Min(1), Max(20)] int People = 1;
+  /// It can renew by itself (the app charges, then calls `m.Renew()` on the membership).
+  bool Renewable = false;
+  /// Withdrawn from sale: kept, because memberships already sold point at it.
+  bool OnSale = true;
+  int SortOrder = 0;
+
+  security {
+    allow read when IsAuthenticated || IsAnonymous;
+    allow create, update when SellsMemberships;
+  }
+
+  /// The plans on sale, in their order.
+  public static List<MembershipPlan> ForSale() {
+    return MembershipPlan.Where(p => p.OnSale).OrderBy(p => p.SortOrder).ThenBy(p => p.Name).Take(50).ToList();
+  }
+
+  /// What a plan is, in a line: "1 month · unlimited", "10 visits within 12 months · from the first visit", "1 year · up to 4 people".
+  public string Summary() {
+    var length = $"{this.Periods} {this.Period.Label.ToLower()}{(this.Periods == 1 ? "" : "s")}";
+    var visits = this.Visits == 0 ? length + " · unlimited" : $"{this.Visits} visits within {length}";
+    return visits + (this.StartsOnFirstVisit ? " · from the first visit" : "") + (this.People > 1 ? $" · up to {this.People} people" : "")
+      + (this.MaxPauseDays > 0 ? $" · pause up to {this.MaxPauseDays} days" : "");
+  }
+
+  /// When a membership of this plan that starts at `from` ends.
+  internal DateTime EndFrom(DateTime from) {
+    if (this.Period == PlanPeriod.Year) { return from.AddYears(this.Periods); }
+    if (this.Period == PlanPeriod.Month) { return from.AddMonths(this.Periods); }
+    if (this.Period == PlanPeriod.Week) { return from.AddDays(7 * this.Periods); }
+    return from.AddDays(this.Periods);
+  }
+}

@@ -1,0 +1,8 @@
+namespace Osysharp.Memberships;
+
+/// Where a membership is in its life — tracked by `MembershipLife`. ⚠ Appended, never inserted.
+public enum MembershipPhase {
+  [Label("Starting")] Starting,
+  [Label("Running")] Running,
+  [Label("Ended")] Ended,
+}

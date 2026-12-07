@@ -1,0 +1,54 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+
+/// Somebody else a membership lets in — a family member, a partner.
+// Any signed-in person may be on one, so the member's own rule is asked of every caller by design.
+[SuppressWarning("cost-row-rule-asked-of-every-caller")]
+public entity MembershipMember {
+  [Required, Immutable] Membership Membership;
+  [Required, Immutable] Principal Member;
+  [Immutable] DateTime AddedAt = DateTime.UtcNow;
+  [Immutable] Principal? AddedBy;
+
+  security {
+    allow read when IsAuthenticated where Member == user || ActsForMember(Membership.Holder);
+    allow read when WorksMemberships;
+    allow create, delete when IsAuthenticated;
+    deny create except via Enrol;
+    deny delete except via Leave, MembershipRecords.EraseOf;
+  }
+
+  // ── the people a shared membership lets in ──────────────────────────────────────────────────────────────────────────
+
+  /// Let `person` in on `membership` too — a family member, a partner — up to its plan's `People`. The desk, or its
+  /// holder (and whoever acts for them).
+  [Server, Authorize(IsAuthenticated)]
+  public static MembershipMember Enrol(Osysharp.Memberships.Membership membership, Principal person) {
+    var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
+    m.MayChangeOwn(true, "add people to");
+    if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has ended."); }
+    if (person.Id == m.Holder.Id || MembershipMember.Any(x => x.Membership == m && x.Member == person)) {
+      throw new ValidationException("They are already on it.");
+    }
+    var on = MembershipMember.Count(x => x.Membership == m) + 1;
+    if (on >= m.Plan.People) {
+      throw new ValidationException(m.Plan.People == 1 ? $"{m.Plan.Name} is for one person." : $"{m.Plan.Name} is for {m.Plan.People} people, and has them.");
+    }
+    var added = new MembershipMember { Membership = m, Member = person, AddedBy = CurrentPrincipal() };
+    UnitOfWork.Commit();
+    return added;
+  }
+
+  /// Take `person` off `membership`. The desk, or its holder.
+  [Server, Authorize(IsAuthenticated)]
+  public static bool Leave(Osysharp.Memberships.Membership membership, Principal person) {
+    var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
+    m.MayChangeOwn(true, "take people off");
+    var row = MembershipMember.FirstOrDefault(x => x.Membership == m && x.Member == person);
+    if (row == null) { return false; }
+    row.Delete();
+    UnitOfWork.Commit();
+    return true;
+  }
+}

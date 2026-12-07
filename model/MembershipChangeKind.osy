@@ -1,0 +1,11 @@
+namespace Osysharp.Memberships;
+
+/// What a change does. ⚠ Appended, never inserted.
+public enum MembershipChangeKind {
+  [Label("Paused")] Pause,
+  [Label("Resumed")] Resume,
+  [Label("End date changed")] Extend,
+  [Label("Ended")] End,
+  [Label("Transferred")] Transfer,
+  [Label("Admission undone")] UndoAdmission,
+}

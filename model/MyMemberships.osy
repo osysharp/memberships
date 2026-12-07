@@ -1,0 +1,48 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// The signed-in person's memberships: each with where it stands, pausing and renewing where they may, and their visits.
+/// In a test: `Ui.Click("Pause", within: "Monthly")`.
+[Composable]
+public component MyMemberships() {
+  MembershipsView view = new MembershipsView();
+  string done = "";
+  string problem = "";
+  on mount { view = MembershipsView.Mine(); }
+  action Reload() { view = MembershipsView.Mine(); }
+  action Pause(MembershipCard c) {
+    done = ""; problem = "";
+    try { MembershipChange.Pause(Membership.Single(m => m.Id == c.Id)); done = $"{c.Plan} is paused. Resume it whenever you like."; Reload(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  action Resume(MembershipCard c) {
+    done = ""; problem = "";
+    try { MembershipChange.Resume(Membership.Single(m => m.Id == c.Id)); done = $"{c.Plan} runs again; its end moved by the days it was paused."; Reload(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  action Renew(MembershipCard c, bool on) {
+    done = ""; problem = "";
+    try { Membership.Single(m => m.Id == c.Id).SetAutoRenew(on); done = on ? $"{c.Plan} renews by itself." : $"{c.Plan} ends when it runs out."; Reload(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  render {
+    Stack(gap: 6) {
+      MembershipEntryBanner(view.Entry, "You can come in", "You cannot come in right now");
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      if (problem != "") { Alert(problem, tone: Tone.Danger); }
+      Stack(gap: 3, role: (view.Cards.Count == 0) ? UiRole.Group : UiRole.List, label: "Memberships") {
+        if (view.Cards.Count == 0) { EmptyState("No membership yet", body: "Memberships you buy, or that you are added to, appear here."); }
+        foreach (var c in view.Cards) {
+          MembershipCardView(c) {
+            if (c.Mine && c.CanPause && !c.Paused && c.Live) { Button("Pause", onPress: () => Pause(c), size: Size.Sm); }
+            if (c.Mine && c.Paused) { Button("Resume", onPress: () => Resume(c), size: Size.Sm, tone: Tone.Primary); }
+            if (c.Mine && c.Renewable && !c.AutoRenew) { Button("Renew automatically", onPress: () => Renew(c, true), size: Size.Sm, tone: Tone.Ghost); }
+            if (c.Mine && c.Renewable && c.AutoRenew) { Button("Stop renewing", onPress: () => Renew(c, false), size: Size.Sm, tone: Tone.Ghost); }
+          }
+        }
+      }
+      AdmissionList(view.Visits, "Your visits", false, null);
+    }
+  }
+}

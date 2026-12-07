@@ -1,0 +1,15 @@
+namespace Osysharp.Memberships;
+
+/// How the app runs memberships — `app.Memberships = new MembershipsSetup { … }`. Every member has a working default.
+[AppSetting("Memberships")]
+public class MembershipsSetup {
+  /// How many days before a membership ends its holder is told (`MembershipEndingSoon`), or — for one that renews —
+  /// the app is asked to renew it (`MembershipRenewalDue`). 0: neither.
+  public int NoticeDays = 7;
+  /// Whether a holder may pause their own membership (within its plan's `MaxPauseDays`). Staff who sell always may.
+  public bool MembersMayPause = false;
+  /// Whether a holder may give their membership to somebody else. Staff who sell always may.
+  public bool HoldersMayTransfer = false;
+  /// Whether a person may check themselves in (a kiosk, a phone at the door). Those who admit always may.
+  public bool MembersCheckIn = false;
+}

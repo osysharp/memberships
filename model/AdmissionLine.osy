@@ -1,0 +1,22 @@
+namespace Osysharp.Memberships;
+
+/// An attempt to enter, as a page lists it.
+public class AdmissionLine {
+  public Guid Id;
+  public DateTime At;
+  public string Person = "";
+  public string Plan = "";
+  public string Place = "";
+  public bool Admitted;
+  public bool Undone;
+  public string Detail = "";
+
+  /// An admission as a page lists it.
+  internal static AdmissionLine OfAdmission(Admission a) {
+    return new AdmissionLine {
+      Id = a.Id, At = a.At, Person = MemberLine.NameOf(a.Person), Plan = a.Membership == null ? "" : a.Membership.Plan.Name, Place = a.Place,
+      Admitted = a.State == AdmissionState.Admitted, Undone = a.UndoneAt != null,
+      Detail = a.State == AdmissionState.Refused ? a.Reason : a.Unlimited ? "Unlimited" : a.VisitsLeft == 1 ? "1 visit left" : $"{a.VisitsLeft} visits left",
+    };
+  }
+}

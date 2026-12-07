@@ -1,0 +1,26 @@
+namespace Osysharp.Memberships;
+
+/// A membership as a page shows it.
+public class MembershipCard {
+  public Guid Id;
+  public string Plan = "";
+  public string Holder = "";
+  public bool Mine;
+  public string Standing = "";
+  public bool Live;
+  public bool Ended;
+  public bool Paused;
+  public bool Unlimited;
+  public int VisitsLeft;
+  public int Visits;
+  public DateTime? ValidUntil;
+  public List<string> People = [];
+  public bool CanPause;
+  public bool Renewable;
+  public bool AutoRenew;
+  public decimal Unused;
+  public string Currency = "";
+
+  /// A price as the pages write it: "45.00 EUR".
+  internal static string PriceText(decimal amount, string currency) { return amount.ToString("N2") + (currency != "" ? " " + currency : ""); }
+}

@@ -1,0 +1,14 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// The plans on sale, and adding or changing one.
+[Route("/staff/memberships/plans")] [Layout(WorkspaceFrame)] [Authorize(SellsMemberships)] [Render(CSR)] [Title("Membership plans")]
+public component MembershipPlansPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "1000px") {
+      PageHead("Plans", subtitle: "What is on sale: how long each lasts, how many visits, how many people.");
+      MembershipPlans();
+    }
+  }
+}

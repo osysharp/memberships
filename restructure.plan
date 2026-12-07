@@ -1,0 +1,273 @@
+# restructure.plan — Osysharp.Memberships
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 88 declarations: 46 given a home (18 as instance members, 3 beside their type), 0 tied, 0 with no home, 42 stay.
+# names: 23 renamed, 1 need a name, 19 keep theirs.
+
+## dependents — 4 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../offer-sales-memberships        package
+../offer-sales-memberships/tests  app
+../privacy-memberships            package
+../privacy-memberships/tests      app
+
+## docs — 2 pages read, 5 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/ui/memberships-kit.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/memberships-kit.md:49
+# left untouched, does not parse as Osy#: README.md:36
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/ui/memberships-kit.md:16: CheckIn
+# ../../Docs/reference/ui/memberships-kit.md:16: EntryFor
+# ../../Docs/reference/ui/memberships-kit.md:16: RenewMembership
+# ../../Docs/reference/ui/memberships-kit.md:16: SellMembership
+# ../../Docs/reference/ui/memberships-kit.md:16: SetAutoRenew
+# ../../Docs/reference/ui/memberships-kit.md:17: ExtendMembership
+# ../../Docs/reference/ui/memberships-kit.md:17: MembershipStanding
+# ../../Docs/reference/ui/memberships-kit.md:17: MembershipsOf
+# ../../Docs/reference/ui/memberships-kit.md:17: PauseMembership
+# ../../Docs/reference/ui/memberships-kit.md:17: ResumeMembership
+# ../../Docs/reference/ui/memberships-kit.md:17: UnusedValueOf
+# ../../Docs/reference/ui/memberships-kit.md:17: VisitsLeftOn
+# ../../Docs/reference/ui/memberships-kit.md:18: AddToMembership
+# ../../Docs/reference/ui/memberships-kit.md:18: AdmissionsOf
+# ../../Docs/reference/ui/memberships-kit.md:18: AdmissionsToday
+# ../../Docs/reference/ui/memberships-kit.md:18: EndMembership
+# ../../Docs/reference/ui/memberships-kit.md:18: RemoveFromMembership
+# ../../Docs/reference/ui/memberships-kit.md:18: TransferMembership
+# ../../Docs/reference/ui/memberships-kit.md:18: UndoAdmission
+# ../../Docs/reference/ui/memberships-kit.md:19: ChangesTo
+# ../../Docs/reference/ui/memberships-kit.md:21: EraseMembershipsOf
+# README.md:66: AdmissionsToday
+# README.md:66: MembershipsOf
+# README.md:66: UndoAdmission
+# README.md:66: UnusedValueOf
+
+## homes — name, kind, home, as; why; how many references name it
+AddToMembership         function  -> MembershipMember    static              # named in MembershipMember's security · 8 references in 4 files
+AdmissionLineOf         function  -> AdmissionLine       static              # pinned · 2 references in 1 file
+AdmissionsOf            function  -> MembershipRecords   static              # pinned · 3 references in 2 files
+AdmissionsToday         function  -> MembershipDesk      static              # pinned · 2 references in 2 files
+ApplyMembershipChange   function  -> MembershipChange    instance (c)        # first parameter · 4 references in 2 files
+ChangesTo               function  -> Membership          instance (membership) # first parameter · 2 references in 1 file
+CheckIn                 function  -> Admission           static              # named in Admission's security · 39 references in 6 files
+DecideAdmission         function  -> Admission           instance (a)        # first parameter · 1 reference in 1 file
+DoorLog                 function  -> MembershipDesk      static              # pinned · 2 references in 1 file
+EndMembership           function  -> MembershipChange    static              # named in MembershipChange's security · 5 references in 5 files
+EndedSentence           function  -> Membership          instance (m)        # first parameter · 1 reference in 1 file
+EntryFor                function  -> MembershipEntry     static              # pinned · 8 references in 5 files
+EraseMembershipsOf      function  -> MembershipRecords   static              # pinned · 7 references in 5 files
+ExtendMembership        function  -> MembershipChange    static              # named in MembershipChange's security · 5 references in 4 files
+FindMembers             function  -> MembershipDesk      static              # pinned · 2 references in 1 file
+MayChangeOwn            function  -> Membership          instance (m)        # first parameter · 5 references in 1 file
+MemberName              function  -> MemberLine          static              # pinned · 5 references in 1 file
+MembersOf               function  -> Membership          instance (membership) # first parameter · 2 references in 2 files
+MembershipEndFrom       function  -> MembershipPlan      instance (plan)     # first parameter · 2 references in 2 files
+MembershipScope         function  -> Membership          instance (m)        # first parameter · 1 reference in 1 file
+MembershipStanding      function  -> Membership          instance (m)        # first parameter · 4 references in 3 files
+MembershipsOf           function  -> MembershipRecords   static              # pinned · 12 references in 6 files
+MembershipsRunBySystem  function  -> Membership          static              # its users · 1 reference in 1 file
+MembershipsViewOf       function  -> MembershipsView     static              # pinned · 2 references in 1 file
+MyMembershipsView       function  -> MembershipsView     static              # pinned · 2 references in 1 file
+PauseMembership         function  -> MembershipChange    static              # named in MembershipChange's security · 9 references in 4 files
+PlanPrice               function  -> MembershipCard      static              # pinned · 4 references in 1 file
+PlanSummary             function  -> MembershipPlan      instance (p)        # first parameter · 3 references in 1 file
+PlansOnSale             function  -> MembershipPlan      static              # returns its type · 2 references in 1 file
+RemoveFromMembership    function  -> MembershipMember    static              # named in MembershipMember's security · 2 references in 2 files
+RenewMembership         function  -> Membership          instance (membership) # first parameter · 5 references in 4 files
+ResumeMembership        function  -> MembershipChange    static              # named in MembershipChange's security · 4 references in 3 files
+ResumeNow               function  -> Membership          instance (m)        # first parameter · 2 references in 2 files
+SellMembership          function  -> Membership          static              # named in Membership's security · 29 references in 9 files
+SetAutoRenew            function  -> Membership          instance (membership) # named in Membership's security · 3 references in 3 files
+SharesMembership        policy    -> Membership          policy              # named in Membership's security · 1 reference in 1 file
+StartMembership         function  -> Membership          instance (m)        # first parameter · 1 reference in 1 file
+TickMembership          function  -> Membership          instance (m)        # first parameter · 1 reference in 1 file
+TransferMembership      function  -> MembershipChange    static              # named in MembershipChange's security · 5 references in 4 files
+UndoAdmission           function  -> MembershipChange    static              # named in MembershipChange's security · 5 references in 4 files
+UntilMembershipTick     function  -> Membership          instance (m)        # first parameter · 1 reference in 1 file
+UnusedValueOf           function  -> Membership          instance (membership) # first parameter · 5 references in 3 files
+VisitsLeftOn            function  -> Membership          instance (m)        # first parameter · 11 references in 6 files
+
+## beside — a workflow stays its own type, in its tracked entity's file
+AdmissionDecision       workflow  -> Admission           # it tracks Admission; a workflow stays its own type
+MembershipChangeRun     workflow  -> MembershipChange    # it tracks MembershipChange; a workflow stays its own type
+MembershipLife          workflow  -> Membership          # it tracks Membership; a workflow stays its own type
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+SellsMemberships        policy    -> model/SellsMemberships.osy # from model/Memberships.osy
+AdmitsMembers           policy    -> model/AdmitsMembers.osy # from model/Memberships.osy
+ActsForMember           policy    -> model/ActsForMember.osy # from model/Memberships.osy
+WorksMemberships        policy    -> model/WorksMemberships.osy # from model/Memberships.osy
+MembershipsSetup        class     -> model/MembershipsSetup.osy # from model/Memberships.osy
+PlanPeriod              enum      -> model/PlanPeriod.osy    # from model/Memberships.osy
+MembershipPlan          entity    -> model/MembershipPlan.osy # from model/Memberships.osy
+MembershipPhase         enum      -> model/MembershipPhase.osy # from model/Memberships.osy
+MembershipMember        entity    -> model/MembershipMember.osy # from model/Memberships.osy
+MembershipChangeKind    enum      -> model/MembershipChangeKind.osy # from model/Memberships.osy
+MembershipChangeState   enum      -> model/MembershipChangeState.osy # from model/Memberships.osy
+AdmissionState          enum      -> model/AdmissionState.osy # from model/Memberships.osy
+MembershipSold          class     -> model/MembershipSold.osy # from model/Memberships.osy
+MemberAdmitted          class     -> model/MemberAdmitted.osy # from model/Memberships.osy
+AdmissionRefused        class     -> model/AdmissionRefused.osy # from model/Memberships.osy
+MembershipPaused        class     -> model/MembershipPaused.osy # from model/Memberships.osy
+MembershipResumed       class     -> model/MembershipResumed.osy # from model/Memberships.osy
+MembershipEndingSoon    class     -> model/MembershipEndingSoon.osy # from model/Memberships.osy
+MembershipRenewalDue    class     -> model/MembershipRenewalDue.osy # from model/Memberships.osy
+MembershipRenewed       class     -> model/MembershipRenewed.osy # from model/Memberships.osy
+MembershipEnded         class     -> model/MembershipEnded.osy # from model/Memberships.osy
+MembershipTransferred   class     -> model/MembershipTransferred.osy # from model/Memberships.osy
+MyMembershipsPage       component -> model/MyMembershipsPage.osy # from model/Pages.osy
+MembershipsDeskPage     component -> model/MembershipsDeskPage.osy # from model/Pages.osy
+MembershipPlansPage     component -> model/MembershipPlansPage.osy # from model/Pages.osy
+MembershipCard          class     -> model/MembershipCard.osy # from model/Pages.osy
+AdmissionLine           class     -> model/AdmissionLine.osy # from model/Pages.osy
+MembershipsView         class     -> model/MembershipsView.osy # from model/Pages.osy
+MemberLine              class     -> model/MemberLine.osy    # from model/Pages.osy
+MyMemberships           component -> model/MyMemberships.osy # from model/Pages.osy
+MembershipEntryBanner   component -> model/MembershipEntryBanner.osy # from model/Pages.osy
+MembershipCardView      component -> model/MembershipCardView.osy # from model/Pages.osy
+AdmissionList           component -> model/AdmissionList.osy # from model/Pages.osy
+MembershipsDesk         component -> model/MembershipsDesk.osy # from model/Pages.osy
+MembershipPlanList      component -> model/MembershipPlanList.osy # from model/Pages.osy
+MembershipPlans         component -> model/MembershipPlans.osy # from model/Pages.osy
+MembershipEntry         class     -> model/MembershipEntry.osy # from model/Selling.osy
+
+## stays
+ActsForMember           policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+Admission               entity    # a type of its own
+AdmissionLine           class     # a class the plan gives members stays its own type
+AdmissionList           component # a type of its own
+AdmissionRefused        class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.AdmissionRefused`, and its webhook name is made from it — and no migration line renames one
+AdmissionState          enum      # an enum keeps its name and place (it may type a stored field)
+AdmitsMembers           policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+MemberAdmitted          class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MemberAdmitted`, and its webhook name is made from it — and no migration line renames one
+MemberLine              class     # a class the plan gives members stays its own type
+Membership              entity    # a type of its own
+MembershipCard          class     # a class the plan gives members stays its own type
+MembershipCardView      component # a type of its own
+MembershipChange        entity    # a type of its own
+MembershipChangeKind    enum      # an enum keeps its name and place (it may type a stored field)
+MembershipChangeState   enum      # an enum keeps its name and place (it may type a stored field)
+MembershipDesk          class     # a class with behaviour stays its own type
+MembershipEnded         class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipEnded`, and its webhook name is made from it — and no migration line renames one
+MembershipEndingSoon    class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipEndingSoon`, and its webhook name is made from it — and no migration line renames one
+MembershipEntry         class     # a class the plan gives members stays its own type
+MembershipEntryBanner   component # a type of its own
+MembershipMember        entity    # a type of its own
+MembershipPaused        class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipPaused`, and its webhook name is made from it — and no migration line renames one
+MembershipPhase         enum      # an enum keeps its name and place (it may type a stored field)
+MembershipPlan          entity    # a type of its own
+MembershipPlanList      component # a type of its own
+MembershipPlans         component # a type of its own
+MembershipPlansPage     component # a type of its own
+MembershipRecords       class     # a class with behaviour stays its own type
+MembershipRenewalDue    class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipRenewalDue`, and its webhook name is made from it — and no migration line renames one
+MembershipRenewed       class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipRenewed`, and its webhook name is made from it — and no migration line renames one
+MembershipResumed       class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipResumed`, and its webhook name is made from it — and no migration line renames one
+MembershipSold          class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipSold`, and its webhook name is made from it — and no migration line renames one
+MembershipTransferred   class     # its full name is a stored key — every event raised keeps `Osysharp.Memberships.MembershipTransferred`, and its webhook name is made from it — and no migration line renames one
+MembershipsDesk         component # a type of its own
+MembershipsDeskPage     component # a type of its own
+MembershipsSetup        class     # its full name is a stored key — `Osysharp.Memberships.MembershipsSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+MembershipsView         class     # a class the plan gives members stays its own type
+MyMemberships           component # a type of its own
+MyMembershipsPage       component # a type of its own
+PlanPeriod              enum      # an enum keeps its name and place (it may type a stored field)
+SellsMemberships        policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+WorksMemberships        policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+DecideAdmission
+MembershipsRunBySystem
+StartMembership
+TickMembership
+UntilMembershipTick
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+MembershipEntryBanner   # drawn only by MembershipsDesk, MyMemberships
+MembershipCardView      # drawn only by MembershipsDesk, MyMemberships
+AdmissionList           # drawn only by MembershipsDesk, MyMemberships
+
+## pins
+pin AdmissionLineOf -> AdmissionLine
+pin AdmissionsOf -> MembershipRecords
+pin AdmissionsToday -> MembershipDesk
+pin DoorLog -> MembershipDesk
+pin EntryFor -> MembershipEntry
+pin EraseMembershipsOf -> MembershipRecords
+pin FindMembers -> MembershipDesk
+pin MemberName -> MemberLine
+pin MembershipsOf -> MembershipRecords
+pin MembershipsViewOf -> MembershipsView
+pin MyMembershipsView -> MembershipsView
+pin PlanPrice -> MembershipCard
+internal AdmissionLineOf
+internal DecideAdmission
+internal EndedSentence
+internal MayChangeOwn
+internal MemberName
+internal MembershipEndFrom
+internal MembershipsRunBySystem
+internal PlanPrice
+internal ResumeNow
+internal StartMembership
+internal TickMembership
+internal UntilMembershipTick
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AddToMembership         MembershipMember.AddToMembership       MembershipMember.Enrol                 # yours
+AdmissionLineOf         AdmissionLine.AdmissionLineOf          AdmissionLine.OfAdmission              # needs a name: a lone preposition (`Of`); yours
+AdmissionsOf            MembershipRecords.AdmissionsOf         MembershipRecords.AdmissionsOf
+AdmissionsToday         MembershipDesk.AdmissionsToday         MembershipDesk.AdmissionsToday
+ApplyMembershipChange   c.ApplyMembershipChange                c.Apply                                # needs a name: one word (candidate `Apply`); yours
+ChangesTo               membership.ChangesTo                   membership.History  # yours (renamed after the move, by hand: judge 1105)
+CheckIn                 Admission.CheckIn                      Admission.CheckIn
+DecideAdmission         a.DecideAdmission                      a.Decide                               # needs a name: one word (candidate `Decide`); yours
+DoorLog                 MembershipDesk.DoorLog                 MembershipDesk.DoorLog
+EndMembership           MembershipChange.EndMembership         MembershipChange.End  # yours (renamed after the move, by hand: judge 1105)
+EndedSentence           m.EndedSentence                        m.EndedSentence
+EntryFor                MembershipEntry.EntryFor               MembershipEntry.OfPerson               # needs a name: a lone preposition (`For`); yours
+EraseMembershipsOf      MembershipRecords.EraseMembershipsOf   MembershipRecords.EraseOf              # yours
+ExtendMembership        MembershipChange.ExtendMembership      MembershipChange.Extend  # yours (renamed after the move, by hand: judge 1105)
+FindMembers             MembershipDesk.FindMembers             MembershipDesk.FindMembers
+MayChangeOwn            m.MayChangeOwn                         m.MayChangeOwn
+MemberName              MemberLine.MemberName                  MemberLine.NameOf                      # needs a name: the name of a field of its home (`Name`); yours
+MembersOf               membership.MembersOf                   membership.People                      # yours
+MembershipEndFrom       plan.EndFrom                           plan.EndFrom
+MembershipScope         m.MembershipScope                      m.Scope                                # needs a name: one word (candidate `Scope`); yours
+MembershipStanding      m.MembershipStanding                   m.Standing                             # needs a name: one word (candidate `Standing`); yours
+MembershipsOf           MembershipRecords.MembershipsOf        MembershipRecords.MembershipsOf
+MembershipsRunBySystem  Membership.RunBySystem                 Membership.RunBySystem
+MembershipsViewOf       MembershipsView.MembershipsViewOf      MembershipsView.OfPerson               # needs a name: a lone preposition (`Of`); yours
+MyMembershipsView       MembershipsView.MyMembershipsView      MembershipsView.Mine                   # needs a name: one word (candidate `My`); yours
+PauseMembership         MembershipChange.PauseMembership       MembershipChange.Pause  # yours (renamed after the move, by hand: judge 1105)
+PlanPrice               MembershipCard.PlanPrice               MembershipCard.PriceText               # yours
+PlanSummary             p.PlanSummary                          p.Summary                              # needs a name: one word (candidate `Summary`); yours
+PlansOnSale             MembershipPlan.PlansOnSale             MembershipPlan.ForSale                 # needs a name: the name of a field of its home (`OnSale`); yours
+RemoveFromMembership    MembershipMember.RemoveFromMembership  MembershipMember.Leave                 # yours
+RenewMembership         membership.RenewMembership             membership.Renew                       # needs a name: one word (candidate `Renew`); yours
+ResumeMembership        MembershipChange.ResumeMembership      MembershipChange.Resume  # yours (renamed after the move, by hand: judge 1105)
+ResumeNow               m.ResumeNow                            m.ResumeNow
+SellMembership          Membership.SellMembership              Membership.Sell                        # needs a name: one word (candidate `Sell`); yours
+SetAutoRenew            membership.SetAutoRenew                membership.SetAutoRenew
+SharesMembership        Membership.SharesMembership            Membership.SharesMembership            # needs a name: one word (candidate `Shares`)
+StartMembership         m.StartMembership                      m.Start                                # needs a name: one word (candidate `Start`); yours
+TickMembership          m.TickMembership                       m.Tick                                 # needs a name: one word (candidate `Tick`); yours
+TransferMembership      MembershipChange.TransferMembership    MembershipChange.Transfer  # yours (renamed after the move, by hand: judge 1105)
+UndoAdmission           MembershipChange.UndoAdmission         MembershipChange.UndoAdmission
+UntilMembershipTick     m.UntilTick                            m.UntilTick
+UnusedValueOf           membership.UnusedValueOf               membership.UnusedValue  # yours (renamed after the move, by hand: judge 1105)
+VisitsLeftOn            m.VisitsLeftOn                         m.VisitsLeft  # yours (renamed after the move, by hand: judge 1105)

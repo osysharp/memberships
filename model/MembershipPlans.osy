@@ -1,0 +1,99 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// The plans, and adding or changing one. In a test: `Ui.Click("Add a plan"); Ui.Fill("Name", "Weekend pass")`.
+[Composable]
+[Authorize(SellsMemberships)]
+public component MembershipPlans() {
+  List<MembershipPlan> plans = [];
+  bool editing = false;
+  Guid editingId = Guid.Empty;
+  string name = "";
+  string description = "";
+  decimal price = 0m;
+  string currency = "";
+  int periods = 1;
+  PlanPeriod period = PlanPeriod.Month;
+  int visits = 0;
+  bool firstVisit = false;
+  int maxPause = 0;
+  int people = 1;
+  bool renewable = false;
+  bool onSale = true;
+  string problem = "";
+  string done = "";
+
+  on mount { Load(); }
+  action Load() { plans = MembershipPlan.OrderBy(p => p.SortOrder).ThenBy(p => p.Name).Take(100).ToList(); }
+  action StartNew() {
+    editingId = Guid.Empty; name = ""; description = ""; price = 0m; currency = plans.Select(p => p.Currency).FirstOrDefault() ?? "";
+    periods = 1; period = PlanPeriod.Month; visits = 0; firstVisit = false; maxPause = 0; people = 1; renewable = false; onSale = true;
+    problem = ""; editing = true;
+  }
+  action Edit(MembershipPlan p) {
+    editingId = p.Id; name = p.Name; description = p.Description; price = p.Price; currency = p.Currency; periods = p.Periods;
+    period = p.Period; visits = p.Visits; firstVisit = p.StartsOnFirstVisit; maxPause = p.MaxPauseDays; people = p.People;
+    renewable = p.Renewable; onSale = p.OnSale; problem = ""; editing = true;
+  }
+  action Stop() { editing = false; }
+  action Save() {
+    problem = "";
+    try {
+      var p = editingId == Guid.Empty ? new MembershipPlan { Name = name.Trim(), SortOrder = plans.Count + 1 } : MembershipPlan.Single(x => x.Id == editingId);
+      p.Name = name.Trim(); p.Description = description.Trim(); p.Price = price; p.Currency = currency.Trim().ToUpper();
+      p.Periods = periods; p.Period = period; p.Visits = visits; p.StartsOnFirstVisit = firstVisit; p.MaxPauseDays = maxPause;
+      p.People = people; p.Renewable = renewable; p.OnSale = onSale;
+      UnitOfWork.Commit();
+      done = $"{p.Name} is saved."; editing = false;
+      Load();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 4) {
+      Row(gap: 2, justify: Justify.End) { Button("Add a plan", onPress: StartNew, tone: Tone.Primary, size: Size.Sm); }
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      Stack(gap: 0, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, overflow: Overflow.Hidden,
+            role: (plans.Count == 0) ? UiRole.Group : UiRole.List, label: "Plans") {
+        if (plans.Count == 0) { Box(p: 5) { EmptyState("No plans yet", body: "Add the first thing you sell — a day ticket, a monthly membership, a card of visits."); } }
+        foreach (var p in plans) {
+          Row(gap: 3, align: Align.Center, wrap: Wrapping.Wrap, px: 4, py: 3, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: p.Name) {
+            Stack(gap: 0, grow: 1, minW: "0") {
+              Text(p.Name, fontWeight: FontWeight.Medium, color: p.OnSale ? Colors.OnSurface : Colors.TextMuted);
+              Text(p.Summary(), fontSize: FontSize.Caption, color: Colors.TextMuted);
+            }
+            if (!p.OnSale) { Badge("Not on sale", tone: Tone.Ghost); }
+            Text(MembershipCard.PriceText(p.Price, p.Currency), fontVariant: FontVariant.TabularNums, w: "120px", textAlign: TextAlign.Right);
+            Button("Edit", onPress: () => Edit(p), size: Size.Sm, tone: Tone.Ghost);
+          }
+        }
+      }
+    }
+    if (editing) {
+      Dialog(editingId == Guid.Empty ? "Add a plan" : "Change " + name, onDismiss: Stop, subtitle: "A membership already sold keeps what it was sold with.") {
+        Field("Name", value: name, placeholder: "Monthly");
+        TextAreaField("What it is", value: description, rows: 2);
+        Row(gap: 3, wrap: Wrapping.Wrap) {
+          Box(w: "140px") { DecimalField("Price", value: price, min: 0m); }
+          Box(w: "100px") { Field("Currency", value: currency, placeholder: "EUR"); }
+          Box(w: "100px") { NumberField("Lasts", value: periods, min: 1); }
+          Box(w: "140px") { Dropdown("Counted in", value: period); }
+        }
+        Row(gap: 3, wrap: Wrapping.Wrap) {
+          Box(w: "140px") { NumberField("Visits (0: unlimited)", value: visits, min: 0); }
+          Box(w: "140px") { NumberField("People", value: people, min: 1); }
+          Box(w: "160px") { NumberField("Pause up to (days)", value: maxPause, min: 0); }
+        }
+        Checkbox("Starts on the first visit", value: firstVisit);
+        Checkbox("Can renew automatically", value: renewable);
+        Checkbox("On sale", value: onSale);
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Row(gap: 2, justify: Justify.End) {
+          Button("Cancel", onPress: Stop, tone: Tone.Ghost);
+          Button("Save", onPress: Save, tone: Tone.Primary);
+        }
+      }
+    }
+  }
+}

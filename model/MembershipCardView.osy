@@ -1,0 +1,26 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// One membership as a card — its plan, where it stands, what is left, who else it lets in — with the actions passed in.
+[Composable, Part]
+internal component MembershipCardView(MembershipCard c) {
+  render {
+    Stack(gap: 3, p: 5, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, role: UiRole.ListItem, label: c.Plan) {
+      Row(gap: 3, align: Align.Start, wrap: Wrapping.Wrap) {
+        Stack(gap: 1, grow: 1, minW: "0") {
+          Text(c.Plan, fontSize: FontSize.Heading, fontWeight: FontWeight.Semibold, color: c.Ended ? Colors.TextMuted : Colors.OnSurface);
+          Text(c.Mine ? c.Standing : c.Standing + " · held by " + c.Holder, color: Colors.TextMuted, fontSize: FontSize.Caption);
+        }
+        Badge(c.Ended ? "Ended" : c.Paused ? "Paused" : c.Live ? "Active" : "Not started", tone: c.Live ? Tone.Success : c.Paused ? Tone.Warning : Tone.Ghost);
+      }
+      Row(gap: 6, wrap: Wrapping.Wrap) {
+        Metric(c.Unlimited ? "visits" : "visits left", text: c.Unlimited ? "Unlimited" : $"{c.VisitsLeft} of {c.Visits}");
+        if (c.ValidUntil != null) { Metric(c.Ended ? "ended" : "until", text: c.ValidUntil.Value.ToString("d MMM yyyy")); }
+        if (c.AutoRenew) { Metric("renews", text: "Automatically"); }
+      }
+      if (c.People.Count > 0) { Text("Also for " + string.Join(", ", c.People), fontSize: FontSize.Caption, color: Colors.TextSecondary); }
+      Row(gap: 2, wrap: Wrapping.Wrap) { Slot; }
+    }
+  }
+}

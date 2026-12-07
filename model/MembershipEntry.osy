@@ -1,0 +1,50 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+
+// Selling and renewing a membership, and what anybody may read about one: whether a person may enter now (and the
+// sentence that says why not), what is left of it, and what that is worth in money.
+
+/// Whether somebody may enter now, on which membership, and — when they may not — the sentence that says why.
+public class MembershipEntry {
+  public bool CanEnter;
+  public Guid? Membership;
+  public string Plan = "";
+  public bool Unlimited;
+  public int VisitsLeft;
+  public DateTime? ValidUntil;
+  public string Reason = "";
+
+  /// May `person` enter now — read only, nothing is used. The best membership first: an unlimited one before a counted
+  /// one, and among the rest the one that ends first. When none lets them in, the reason is about the one that comes
+  /// closest: paused, not started yet, no visits left, ended.
+  public static MembershipEntry OfPerson(Principal person) {
+    var now = DateTime.UtcNow;
+    var all = MembershipRecords.MembershipsOf(person);
+    var mine = all.Where(m => m.EndedAt == null).ToList();
+    if (mine.Count == 0) {
+      var last = all.FirstOrDefault();
+      if (last == null) { return new MembershipEntry { Reason = "No membership on record." }; }
+      return new MembershipEntry { Membership = last.Id, Plan = last.Plan.Name, ValidUntil = last.ValidUntil,
+                                   Reason = last.EndedSentence() };
+    }
+    MembershipEntry? best = null;
+    foreach (var m in mine.OrderByDescending(x => x.Unlimited).ThenBy(x => x.ValidUntil == null).ThenBy(x => x.ValidUntil).ToList()) {
+      var started = m.ValidFrom == null ? m.Plan.StartsOnFirstVisit : m.ValidFrom <= now;
+      var current = started && m.PausedAt == null && (m.ValidUntil == null || m.ValidUntil > now);
+      var left = m.VisitsLeft();
+      if (current && (m.Unlimited || left > 0)) {
+        return new MembershipEntry { CanEnter = true, Membership = m.Id, Plan = m.Plan.Name, Unlimited = m.Unlimited,
+                                     VisitsLeft = left, ValidUntil = m.ValidUntil };
+      }
+      if (best == null) {
+        var why = m.PausedAt != null ? $"{m.Plan.Name} is paused until {m.ResumesOn.Value.ToString("d MMMM yyyy")}."
+                : !started ? $"{m.Plan.Name} starts on {m.ValidFrom.Value.ToString("d MMMM yyyy")}."
+                : m.ValidUntil != null && m.ValidUntil <= now ? $"{m.Plan.Name} ran out on {m.ValidUntil.Value.ToString("d MMMM yyyy")}."
+                : $"{m.Plan.Name} has no visits left.";
+        best = new MembershipEntry { Membership = m.Id, Plan = m.Plan.Name, ValidUntil = m.ValidUntil, Reason = why };
+      }
+    }
+    return best!;
+  }
+}

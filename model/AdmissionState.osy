@@ -1,0 +1,8 @@
+namespace Osysharp.Memberships;
+
+/// How an attempt to enter went — tracked by `AdmissionDecision`, which decides it in the commit that made it.
+public enum AdmissionState {
+  [Label("Deciding")] Deciding,
+  [Label("Admitted")] Admitted,
+  [Label("Refused")] Refused,
+}

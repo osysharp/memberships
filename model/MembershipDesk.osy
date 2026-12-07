@@ -1,0 +1,27 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+
+/// What the desk reads: today's admissions, the door's log and the people it finds by name or address.
+public static class MembershipDesk {
+  /// Today's attempts to enter (at most `take`), newest first — the door log.
+  [Server, Authorize(WorksMemberships)]
+  public static List<Admission> AdmissionsToday(int take = 100) {
+    var since = DateTime.UtcNow.Date;
+    return Admission.Include(a => a.Person).Include(a => a.Membership.Plan).Where(a => a.At >= since)
+      .OrderByDescending(a => a.At).Take(take).ToList();
+  }
+
+  /// People whose name or address contains `search` — for the desk to choose one (at most 20).
+  [Server, Authorize(WorksMemberships)]
+  public static List<MemberLine> FindMembers(string search) {
+    var q = search.Trim();
+    if (q.Length < 2) { return []; }
+    return Principal.Where(p => p.DisplayName.Contains(q) || p.Email.Contains(q)).OrderBy(p => p.DisplayName).Take(20).ToList()
+      .Select(p => new MemberLine { Id = p.Id, Name = MemberLine.NameOf(p), Email = p.Email }).ToList();
+  }
+
+  /// Today's door log, as the desk lists it.
+  [Server, Authorize(WorksMemberships)]
+  public static List<AdmissionLine> DoorLog() { return AdmissionsToday(50).Select(a => AdmissionLine.OfAdmission(a)).ToList(); }
+}

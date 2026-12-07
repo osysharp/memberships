@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// A membership that does not renew ends within the app's notice — the moment to tell its holder.
+[Event("Membership ending soon")]
+public sealed class MembershipEndingSoon { public Membership Membership; }

@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// A membership was sold (or renewed, or made by a transfer).
+[Event("Membership sold")]
+public sealed class MembershipSold { public Membership Membership; }

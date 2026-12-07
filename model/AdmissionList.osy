@@ -1,0 +1,33 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// A list of attempts to enter — the person's visits, or the desk's door log.
+[Composable]
+internal component AdmissionList(List<AdmissionLine> lines, string title, bool showPerson, Action<AdmissionLine>? onUndo) {
+  render {
+    Stack(gap: 2) {
+      SectionLabel(title);
+      Stack(gap: 0, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, overflow: Overflow.Hidden,
+            role: (lines.Count == 0) ? UiRole.Group : UiRole.List, label: title) {
+        if (lines.Count == 0) { Box(p: 5) { EmptyState("Nobody yet", body: "Each time somebody comes in, or is turned away, it is listed here."); } }
+        foreach (var l in lines) {
+          Row(gap: 3, align: Align.Center, px: 4, py: 3, borderBW: 1, border: Colors.Border, role: UiRole.ListItem,
+              label: showPerson ? l.Person : l.At.ToString("d MMM HH:mm")) {
+            Text(l.At.ToString(showPerson ? "HH:mm" : "d MMM HH:mm"), fontFamily: Font.Mono, fontSize: FontSize.Caption, color: Colors.TextMuted,
+                 w: showPerson ? "56px" : "120px", shrink: 0, whiteSpace: WhiteSpace.Nowrap);
+            Lamp(lit: l.Admitted && !l.Undone, tone: l.Admitted ? Tone.Success : Tone.Danger);
+            Stack(gap: 0, grow: 1, minW: "0") {
+              Text(showPerson ? l.Person : (l.Plan != "" ? l.Plan : "No membership"), fontWeight: FontWeight.Medium);
+              Text((l.Undone ? "Undone · " : "") + l.Detail + (l.Place != "" ? " · " + l.Place : ""), fontSize: FontSize.Caption,
+                   color: l.Admitted ? Colors.TextMuted : Colors.Danger);
+            }
+            if (onUndo != null && l.Admitted && !l.Undone) {
+              Button("Undo", onPress: () => onUndo!(l), size: Size.Sm, tone: Tone.Ghost);
+            }
+          }
+        }
+      }
+    }
+  }
+}

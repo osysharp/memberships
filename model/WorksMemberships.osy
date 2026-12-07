@@ -1,0 +1,4 @@
+namespace Osysharp.Memberships;
+
+/// Whoever works the membership desk: those who sell and those who admit.
+virtual policy WorksMemberships => SellsMemberships || AdmitsMembers;

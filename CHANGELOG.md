@@ -1,0 +1,38 @@
+# Osysharp.Memberships — changes
+
+## 1.0.0
+- Grouped into classes (`osy restructure`). Calls move:
+  - `AddToMembership(…)` → `MembershipMember.Enrol(…)`
+  - `AdmissionsOf(…)` → `MembershipRecords.AdmissionsOf(…)`
+  - `AdmissionsToday(…)` → `MembershipDesk.AdmissionsToday(…)`
+  - `ApplyMembershipChange(c)` → `c.Apply()`
+  - `ChangesTo(membership)` → `membership.History()`
+  - `CheckIn(…)` → `Admission.CheckIn(…)`
+  - `DoorLog()` → `MembershipDesk.DoorLog()`
+  - `EndMembership(…)` → `MembershipChange.End(…)`
+  - `EntryFor(…)` → `MembershipEntry.OfPerson(…)`
+  - `EraseMembershipsOf(…)` → `MembershipRecords.EraseOf(…)`
+  - `ExtendMembership(…)` → `MembershipChange.Extend(…)`
+  - `FindMembers(…)` → `MembershipDesk.FindMembers(…)`
+  - `MembersOf(membership)` → `membership.People()`
+  - `MembershipScope(m)` → `m.Scope()`
+  - `MembershipStanding(m)` → `m.Standing()`
+  - `MembershipsOf(…)` → `MembershipRecords.MembershipsOf(…)`
+  - `MembershipsViewOf(…)` → `MembershipsView.OfPerson(…)`
+  - `MyMembershipsView()` → `MembershipsView.Mine()`
+  - `PauseMembership(…)` → `MembershipChange.Pause(…)`
+  - `PlanSummary(p)` → `p.Summary()`
+  - `PlansOnSale()` → `MembershipPlan.ForSale()`
+  - `RemoveFromMembership(…)` → `MembershipMember.Leave(…)`
+  - `RenewMembership(membership, …)` → `membership.Renew(…)`
+  - `ResumeMembership(…)` → `MembershipChange.Resume(…)`
+  - `SellMembership(…)` → `Membership.Sell(…)`
+  - `SetAutoRenew(membership, …)` → `membership.SetAutoRenew(…)`
+  - `SharesMembership(…)` → `Membership.SharesMembership(…)` (the policy a rule names)
+  - `TransferMembership(…)` → `MembershipChange.Transfer(…)`
+  - `UndoAdmission(…)` → `MembershipChange.UndoAdmission(…)`
+  - `UnusedValueOf(membership)` → `membership.UnusedValue()`
+  - `VisitsLeftOn(m)` → `m.VisitsLeft()`
+- No longer public, so a project cannot call them: `AdmissionLineOf(…)`, `DecideAdmission(…)`, `EndedSentence(…)`, `MayChangeOwn(…)`, `MemberName(…)`, `MembershipEndFrom(…)`, `MembershipsRunBySystem()`, `PlanPrice(…)`, `ResumeNow(…)`, `StartMembership(…)`, `TickMembership(…)`, `UntilMembershipTick(…)`. They are the package's own now.
+- Published tools, actions and actors keep their names: what calls them by name is unchanged.
+- A project moves when it bumps the kit: `use Osysharp.Memberships@1;`, then the calls above.

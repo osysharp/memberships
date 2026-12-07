@@ -1,0 +1,15 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// The desk: may this person enter — and checking them in, selling, pausing, ending, transferring.
+[Route("/staff/memberships")] [Layout(WorkspaceFrame)] [Authorize(WorksMemberships)] [Render(CSR)] [Title("Memberships desk")]
+[Nav("Memberships", Order = 55)]
+public component MembershipsDeskPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "1200px") {
+      PageHead("Memberships", subtitle: "Find a person to see whether they may come in, and what they hold.");
+      MembershipsDesk();
+    }
+  }
+}

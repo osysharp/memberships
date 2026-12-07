@@ -1,0 +1,185 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+using Osysharp.PrepaidCredits;
+
+/// Applies a change, as the system, in the commit that made it.
+public workflow MembershipChangeRun {
+  Tracks    = MembershipChange.State;
+  Autostart = true;
+  Initial   = Applying;
+
+  state Applying {
+    enter { this.Item.Apply(); goto Applied; }
+  }
+
+  terminal success Applied { }
+}
+
+/// A change to a membership, kept: who made it, what, until when, and why. Made only by the kit's functions; its run
+/// applies it in the same commit. Nobody edits or deletes one.
+[SuppressWarning("cost-row-rule-asked-of-every-caller")]
+public entity MembershipChange {
+  [Required, Immutable] Membership Membership;
+  [Required, Immutable] MembershipChangeKind Kind;
+  /// A pause's end, an extension's new end date.
+  [Immutable] DateTime? Until;
+  /// Whom a transfer gives it to.
+  [Immutable] Principal? To;
+  /// The admission an undo is about.
+  [Immutable] Admission? Admission;
+  [Immutable, MaxLength(300), Classification(Personal.Content)] string Reason = "";
+  [Immutable] DateTime At = DateTime.UtcNow;
+  [Immutable] Principal? By;
+  /// What a transfer made — the recipient's membership.
+  Membership? Made;
+  MembershipChangeState State;    // no default — MembershipChangeRun owns it
+
+  security {
+    allow read when IsAuthenticated where ActsForMember(Membership.Holder);
+    allow read when WorksMemberships;
+    allow create when IsAuthenticated;
+    deny create except via Pause, Resume, Extend, End, Transfer, UndoAdmission;
+    deny update Made except via MembershipRecords.EraseOf, Apply;
+    allow delete when SellsMemberships;
+    deny delete except via MembershipRecords.EraseOf;
+  }
+
+  // ── the changes ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// Pause `membership` from now until `until` (at most what its plan still allows — the default), with `reason`. Its
+  /// end moves by the days it was paused when it resumes. The desk may; a holder may when the app allows it
+  /// (`MembersMayPause`). Throws the sentence to show otherwise.
+  [Server, Authorize(IsAuthenticated)]
+  public static MembershipChange Pause(Osysharp.Memberships.Membership membership, DateTime? until = null, string reason = "") {
+    var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
+    m.MayChangeOwn(App.Setting<MembershipsSetup>().MembersMayPause, "pause");
+    var now = DateTime.UtcNow;
+    if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has ended."); }
+    if (m.PausedAt != null) { throw new ValidationException($"{m.Plan.Name} is already paused."); }
+    var allowance = m.Plan.MaxPauseDays - m.PausedDays;
+    if (m.Plan.MaxPauseDays == 0) { throw new ValidationException($"{m.Plan.Name} cannot be paused."); }
+    if (allowance <= 0) { throw new ValidationException($"{m.Plan.Name} has used all {m.Plan.MaxPauseDays} days it may be paused."); }
+    var latest = now.AddDays(allowance);
+    var end = until ?? latest;
+    if (end <= now) { throw new ValidationException("Pause it until a day still to come."); }
+    if (end > latest) { throw new ValidationException($"{m.Plan.Name} may be paused for {allowance} more days — until {latest.ToString("d MMMM yyyy")} at most."); }
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Pause, Until = end, Reason = reason.Trim(), By = CurrentPrincipal() };
+    UnitOfWork.Commit();
+    return change;
+  }
+
+  /// Resume a paused `membership` now; its end moves by the days it was paused.
+  [Server, Authorize(IsAuthenticated)]
+  public static MembershipChange Resume(Osysharp.Memberships.Membership membership, string reason = "") {
+    var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
+    m.MayChangeOwn(App.Setting<MembershipsSetup>().MembersMayPause, "resume");
+    if (m.PausedAt == null) { throw new ValidationException($"{m.Plan.Name} is not paused."); }
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Resume, Reason = reason.Trim(), By = CurrentPrincipal() };
+    UnitOfWork.Commit();
+    return change;
+  }
+
+  /// Move `membership`'s end to `until` — goodwill, a closure, a correction — with `reason`, kept. Only the desk.
+  [Server, Authorize(SellsMemberships)]
+  public static MembershipChange Extend(Osysharp.Memberships.Membership membership, DateTime until, string reason) {
+    var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
+    if (reason.Trim() == "") { throw new ValidationException("Say why — it is kept with the change."); }
+    if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has ended; sell a new one instead."); }
+    if (m.ValidFrom == null) { throw new ValidationException($"{m.Plan.Name} has not started yet, so it has no end to move."); }
+    if (until <= DateTime.UtcNow) { throw new ValidationException("Choose an end still to come."); }
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Extend, Until = until, Reason = reason.Trim(), By = CurrentPrincipal() };
+    UnitOfWork.Commit();
+    return change;
+  }
+
+  /// End `membership` now — sold in error, refunded, cancelled — with `reason`, kept. What is left of its visits is void.
+  /// `m.UnusedValue()` says what it was worth first. Only the desk.
+  [Server, Authorize(SellsMemberships)]
+  public static MembershipChange End(Osysharp.Memberships.Membership membership, string reason) {
+    var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
+    if (reason.Trim() == "") { throw new ValidationException("Say why — it is kept with the change."); }
+    if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has already ended."); }
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.End, Reason = reason.Trim(), By = CurrentPrincipal() };
+    UnitOfWork.Commit();
+    return change;
+  }
+
+  /// Give `membership` to `to`: it ends for its holder and goes on, unchanged — the same end, the visits left — as theirs.
+  /// The desk may; a holder may when the app allows it (`HoldersMayTransfer`). Answers the change; its `Made` is the
+  /// recipient's membership.
+  [Server, Authorize(IsAuthenticated)]
+  public static MembershipChange Transfer(Osysharp.Memberships.Membership membership, Principal to, string reason = "") {
+    var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
+    m.MayChangeOwn(App.Setting<MembershipsSetup>().HoldersMayTransfer, "transfer");
+    if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has ended."); }
+    if (to.Id == m.Holder.Id) { throw new ValidationException("They already hold it."); }
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Transfer, To = to, Reason = reason.Trim(), By = CurrentPrincipal() };
+    UnitOfWork.Commit();
+    return MembershipChange.Single(c => c.Id == change.Id);
+  }
+
+  /// Undo `admission` — a mistaken scan, a visit cancelled at the door: its visit goes back. Only those who admit.
+  [Server, Authorize(AdmitsMembers)]
+  public static MembershipChange UndoAdmission(Osysharp.Memberships.Admission admission, string reason = "") {
+    var a = Osysharp.Memberships.Admission.Include(x => x.Membership).Single(x => x.Id == admission.Id);
+    if (a.State != AdmissionState.Admitted || a.Membership == null) { throw new ValidationException("Only an admission that let somebody in can be undone."); }
+    if (a.UndoneAt != null) { throw new ValidationException("That admission was already undone."); }
+    var change = new MembershipChange { Membership = a.Membership!, Kind = MembershipChangeKind.UndoAdmission, Admission = a,
+                                        Reason = reason.Trim(), By = CurrentPrincipal() };
+    UnitOfWork.Commit();
+    return change;
+  }
+
+  // ── the run that applies a change ───────────────────────────────────────────────────────────────────────────────────
+
+  /// What each change does to its membership. Called by the change's own run (`MembershipChangeRun`) alone, and named
+  /// in the rules for what only it and the kit's other named functions write: the membership a transfer makes, the end
+  /// of the old one's renewal, and the change's own `Made`.
+  [Server, Authorize(SellsMemberships)]
+  public void Apply() {
+    var m = this.Membership;
+    var now = DateTime.UtcNow;
+    if (this.Kind == MembershipChangeKind.Pause) {
+      m.PausedAt = now;
+      m.ResumesOn = this.Until;
+      Raise(new MembershipPaused { Membership = m });
+    }
+    if (this.Kind == MembershipChangeKind.Resume) { m.ResumeNow(); }
+    if (this.Kind == MembershipChangeKind.Extend) {
+      m.ValidUntil = this.Until;
+      m.NoticeFor = null;
+    }
+    if (this.Kind == MembershipChangeKind.End) {
+      m.EndedAt = now;
+      m.EndedBecause = this.Reason;
+      if (m.Credits != null) { m.Credits!.Void("Membership ended: " + this.Reason); }
+      Raise(new MembershipEnded { Membership = m });
+    }
+    if (this.Kind == MembershipChangeKind.Transfer && this.To != null) {
+      var to = this.To!;
+      var left = m.Unlimited ? 0 : m.VisitsLeft();
+      var worth = m.UnusedValue();
+      // The visits move FIRST: moving them commits, and the new membership must already name its pack when it is made,
+      // or its life would grant it a fresh one.
+      CreditPack? moved = m.Credits != null && left > 0 ? m.Credits!.Transfer(left, to, "Membership transferred") : null;
+      var given = new Osysharp.Memberships.Membership {
+        Holder = to, Plan = m.Plan, ValidFrom = m.ValidFrom, ValidUntil = m.ValidUntil, Unlimited = m.Unlimited,
+        Visits = left, Credits = moved, Price = worth, PausedAt = m.PausedAt, ResumesOn = m.ResumesOn,
+        PausedDays = m.PausedDays, TransferredFrom = m, SoldBy = this.By,
+      };
+      m.EndedAt = now;
+      m.EndedBecause = "transferred to " + to.DisplayName;
+      m.AutoRenew = false;
+      this.Made = given;
+      Raise(new MembershipTransferred { From = m, To = given });
+      Raise(new MembershipEnded { Membership = m });
+    }
+    if (this.Kind == MembershipChangeKind.UndoAdmission && this.Admission != null) {
+      var a = this.Admission!;
+      if (a.Spend != null) { a.Spend!.Refund("Admission undone"); }
+      a.UndoneAt = now;
+    }
+    MembershipLife.RaiseChanged(m);
+  }
+}

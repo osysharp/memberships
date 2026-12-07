@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// A membership ended — ran out, was ended by staff, or was transferred (`EndedBecause` says which).
+[Event("Membership ended")]
+public sealed class MembershipEnded { public Membership Membership; }

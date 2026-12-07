@@ -1,0 +1,25 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+// The kit's pages, served at its routes in every app that uses it — in the app's own shell and theme:
+//
+//     /memberships                 MyMembershipsPage       what lets the signed-in person in, pausing it, renewing it
+//     /staff/memberships           MembershipsDeskPage     may this person enter? check them in, sell, pause, end, transfer
+//     /staff/memberships/plans     MembershipPlansPage     the plans on sale
+//
+// ⚑ AN APP TAKES ONE OVER by declaring a component of the same name — with a `[Route]` of its own it is served there
+//   instead; without one, the address is not served. The parts (`MyMemberships`, `MembershipsDesk`, `MembershipPlans`,
+//   `MembershipPlanList`) are `[Composable]`, for a page of the app's own. Every colour, face and size is a theme
+//   token, so a look re-skins them.
+
+/// The signed-in person's memberships.
+[Route("/memberships")] [Layout(WorkspaceFrame)] [Render(CSR)] [Title("Your memberships")]
+public component MyMembershipsPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "960px") {
+      PageHead("Your memberships", subtitle: "What lets you in, until when, and the times you came.");
+      MyMemberships();
+    }
+  }
+}

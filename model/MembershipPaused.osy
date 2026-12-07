@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// A membership was paused.
+[Event("Membership paused")]
+public sealed class MembershipPaused { public Membership Membership; }

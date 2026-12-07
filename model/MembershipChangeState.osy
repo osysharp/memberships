@@ -1,0 +1,7 @@
+namespace Osysharp.Memberships;
+
+/// Where a change stands — tracked by `MembershipChangeRun`, which applies it in the commit that made it.
+public enum MembershipChangeState {
+  [Label("Applying")] Applying,
+  [Label("Applied")] Applied,
+}

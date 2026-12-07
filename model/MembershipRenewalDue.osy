@@ -1,0 +1,6 @@
+namespace Osysharp.Memberships;
+
+/// A membership set to renew ends within the app's notice: the app charges for the next one and calls
+/// `e.Membership.Renew()` — or, when the payment fails, tells the holder.
+[Event("Membership renewal due")]
+public sealed class MembershipRenewalDue { public Membership Membership; }

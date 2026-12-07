@@ -76,5 +76,5 @@ component JoinPage() {
 /// The pool renews a family year by itself: it would charge the kept card here (Osysharp.Payments), then renew.
 [On] void RenewWhenDue(MembershipRenewalDue e) {
   new Heard { Event = "renewaldue", Detail = e.Membership.Plan.Name };
-  RenewMembership(e.Membership);
+  e.Membership.Renew();
 }

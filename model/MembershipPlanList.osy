@@ -1,0 +1,24 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// The plans on sale — the price list, for a page that sells them. `onChoose` is what the page does with one.
+[Composable]
+public component MembershipPlanList(Action<MembershipPlan> onChoose, string choose = "Choose") {
+  List<MembershipPlan> plans = [];
+  on mount { plans = MembershipPlan.ForSale(); }
+  render {
+    Box(display: Display.Grid, cols: "repeat(auto-fill, minmax(220px, 1fr))", gap: 4, role: UiRole.List, label: "Plans") {
+      foreach (var p in plans) {
+        Stack(gap: 3, p: 5, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, role: UiRole.ListItem, label: p.Name) {
+          Text(p.Name, fontSize: FontSize.Heading, fontWeight: FontWeight.Semibold);
+          Text(MembershipCard.PriceText(p.Price, p.Currency), fontSize: FontSize.Title, fontWeight: FontWeight.Bold);
+          Text(p.Summary(), fontSize: FontSize.Caption, color: Colors.TextMuted);
+          if (p.Description != "") { Text(p.Description, color: Colors.TextSecondary); }
+          Spacer();
+          Button(choose, onPress: () => onChoose(p), tone: Tone.Primary);
+        }
+      }
+    }
+  }
+}

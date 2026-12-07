@@ -1,0 +1,8 @@
+namespace Osysharp.Memberships;
+
+// The data of Osysharp.Memberships — plans, memberships, the people who share one, the record of every change and every
+// attempt to enter — and what the kit asks its app and tells it.
+
+/// THE SEAM — who sells memberships and looks after them: the plans, selling, pausing, extending, ending, renewing and
+/// transferring anybody's, and reading everybody's. Nobody, until the app says: `policy SellsMemberships => IsDesk;`.
+virtual policy SellsMemberships => false;

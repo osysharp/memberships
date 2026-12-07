@@ -1,0 +1,22 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Ui;
+
+/// Whether a person may enter — the answer in a word, and the sentence when they may not.
+[Composable]
+internal component MembershipEntryBanner(MembershipEntry entry, string yes, string no) {
+  render {
+    Row(gap: 4, align: Align.Center, p: 5, rounded: Radius.Lg, borderW: 1, label: entry.CanEnter ? yes : no,
+        border: entry.CanEnter ? Colors.Success : Colors.Border, bg: entry.CanEnter ? Colors.Success.Subtle : Colors.Surface) {
+      Lamp(lit: entry.CanEnter, tone: entry.CanEnter ? Tone.Success : Tone.Danger);
+      Stack(gap: 1, grow: 1, minW: "0") {
+        Text(entry.CanEnter ? yes : no, fontSize: FontSize.Heading, fontWeight: FontWeight.Semibold);
+        Text(entry.CanEnter
+               ? entry.Plan + (entry.Unlimited ? "" : entry.VisitsLeft == 1 ? " · 1 visit left" : $" · {entry.VisitsLeft} visits left")
+                 + (entry.ValidUntil != null ? " · until " + entry.ValidUntil.Value.ToString("d MMM yyyy") : "")
+               : entry.Reason,
+             color: Colors.TextSecondary);
+      }
+    }
+  }
+}

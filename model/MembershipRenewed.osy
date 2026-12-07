@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// A membership was renewed: `Next` follows `From`.
+[Event("Membership renewed")]
+public sealed class MembershipRenewed { public Membership From; public Membership Next; }

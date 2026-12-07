@@ -1,0 +1,9 @@
+namespace Osysharp.Memberships;
+
+/// What a plan's length is counted in.
+public enum PlanPeriod {
+  [Label("Day")] Day,
+  [Label("Week")] Week,
+  [Label("Month")] Month,
+  [Label("Year")] Year,
+}

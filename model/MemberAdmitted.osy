@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// Somebody was let in.
+[Event("Member admitted")]
+public sealed class MemberAdmitted { public Admission Admission; }

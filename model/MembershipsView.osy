@@ -1,0 +1,38 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+
+/// One person's memberships and visits, as the caller may see them.
+public class MembershipsView {
+  public Guid Person;
+  public string Name = "";
+  public MembershipEntry Entry = new MembershipEntry();
+  public List<MembershipCard> Cards = [];
+  public List<AdmissionLine> Visits = [];
+
+  /// `person`'s memberships and visits — the pages' one read.
+  public static MembershipsView OfPerson(Principal person) {
+    var setup = App.Setting<MembershipsSetup>();
+    var view = new MembershipsView { Person = person.Id, Name = MemberLine.NameOf(person), Entry = MembershipEntry.OfPerson(person) };
+    foreach (var m in MembershipRecords.MembershipsOf(person)) {
+      var now = DateTime.UtcNow;
+      view.Cards.Add(new MembershipCard {
+        Id = m.Id, Plan = m.Plan.Name, Holder = MemberLine.NameOf(m.Holder), Mine = m.Holder.Id == person.Id, Standing = m.Standing(),
+        Ended = m.EndedAt != null, Paused = m.PausedAt != null,
+        Live = m.EndedAt == null && m.PausedAt == null && (m.ValidUntil == null || m.ValidUntil > now),
+        Unlimited = m.Unlimited, VisitsLeft = m.VisitsLeft(), Visits = m.Visits, ValidUntil = m.ValidUntil,
+        People = m.People().Select(p => MemberLine.NameOf(p)).ToList(),
+        CanPause = m.EndedAt == null && m.Plan.MaxPauseDays > m.PausedDays && setup.MembersMayPause,
+        Renewable = m.Plan.Renewable && m.EndedAt == null, AutoRenew = m.AutoRenew, Unused = m.UnusedValue(), Currency = m.Plan.Currency,
+      });
+    }
+    foreach (var a in MembershipRecords.AdmissionsOf(person, 20)) { view.Visits.Add(AdmissionLine.OfAdmission(a)); }
+    return view;
+  }
+
+  /// The signed-in person's memberships.
+  public static MembershipsView Mine() {
+    var me = CurrentPrincipal();
+    return me == null ? new MembershipsView() : OfPerson(me!);
+  }
+}

@@ -1,0 +1,182 @@
+namespace Osysharp.Memberships;
+
+using Osysharp.Identity;
+using Osysharp.Ui;
+
+/// The desk: find a person, see at once whether they may enter, check them in — and sell, pause, resume, end, renew or
+/// transfer their memberships. A control the caller may not use is refused by the kit's rules, with the reason. In a
+/// test: `Ui.Fill("Find a person", "ada"); Ui.Click("Find"); Ui.Click("Ada Moreno"); Ui.Click("Check in")`.
+[Composable]
+[Authorize(WorksMemberships)]
+public component MembershipsDesk() {
+  string search = "";
+  List<MemberLine> found = [];
+  Guid open = Guid.Empty;
+  MembershipsView view = new MembershipsView();
+  List<AdmissionLine> log = [];
+  List<MembershipPlan> plans = [];
+  string done = "";
+  string problem = "";
+  string place = "";
+  // selling
+  bool selling = false;
+  MembershipPlan? plan = null;
+  DateOnly? startsOn = null;
+  bool autoRenew = false;
+  // a membership being changed: "pause", "extend", "end", "transfer"
+  string changing = "";
+  Guid changingId = Guid.Empty;
+  string changingPlan = "";
+  DateOnly? until = null;
+  string why = "";
+  string to = "";
+
+  on mount { log = MembershipDesk.DoorLog(); }
+
+  action Find() { found = MembershipDesk.FindMembers(search); }
+  action Open(Guid id) { open = id; done = ""; problem = ""; Reload(); }
+  action Reload() { view = MembershipsView.OfPerson(Principal.Single(p => p.Id == open)); log = MembershipDesk.DoorLog(); }
+  action Admit() {
+    done = ""; problem = "";
+    try {
+      var a = Admission.CheckIn(Principal.Single(p => p.Id == open), place);
+      if (a.State == AdmissionState.Admitted) { done = $"{view.Name} is checked in."; } else { problem = a.Reason; }
+      Reload();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+  action Undo(AdmissionLine l) {
+    done = ""; problem = "";
+    try { MembershipChange.UndoAdmission(Admission.Single(a => a.Id == l.Id), "Undone at the desk"); done = "The visit went back."; Reload(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  action StartSelling() { plans = MembershipPlan.ForSale(); plan = null; startsOn = null; autoRenew = false; selling = true; problem = ""; }
+  action StopSelling() { selling = false; }
+  action Sell() {
+    problem = "";
+    try {
+      if (plan == null) { problem = "Choose a plan."; return; }
+      Membership.Sell(Principal.Single(p => p.Id == open), plan!, null,
+                     startsOn == null ? null : startsOn!.Value.ToDateTime(new TimeOnly(0, 0)), autoRenew);
+      done = $"{view.Name} has {plan!.Name}."; selling = false;
+      Reload();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+  action Ask(string what, MembershipCard c) { changing = what; changingId = c.Id; changingPlan = c.Plan; until = null; why = ""; to = ""; problem = ""; }
+  action StopAsking() { changing = ""; }
+  action Resume(MembershipCard c) {
+    done = ""; problem = "";
+    try { MembershipChange.Resume(Membership.Single(m => m.Id == c.Id), "At the desk"); done = $"{c.Plan} runs again."; Reload(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  action Renew(MembershipCard c) {
+    done = ""; problem = "";
+    try { var next = Membership.Single(m => m.Id == c.Id).Renew(); done = $"{c.Plan} renewed — the next one starts {next.ValidFrom.Value.ToString("d MMM yyyy")}."; Reload(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  action Change() {
+    problem = "";
+    try {
+      var m = Membership.Single(x => x.Id == changingId);
+      DateTime? day = until == null ? null : until!.Value.ToDateTime(new TimeOnly(0, 0));
+      if (changing == "pause") { MembershipChange.Pause(m, day, why); done = $"{changingPlan} is paused."; }
+      if (changing == "extend") {
+        if (day == null) { problem = "Choose the new end."; return; }
+        MembershipChange.Extend(m, day!.Value, why); done = $"{changingPlan} now runs until {until!.Value.ToString("d MMM yyyy")}.";
+      }
+      if (changing == "end") { MembershipChange.End(m, why); done = $"{changingPlan} has ended."; }
+      if (changing == "transfer") {
+        var who = MembershipDesk.FindMembers(to).FirstOrDefault();
+        if (who == null) { problem = "Nobody's name or address matches that."; return; }
+        MembershipChange.Transfer(m, Principal.Single(p => p.Id == who.Id), why); done = $"{changingPlan} is {who.Name}'s now.";
+      }
+      changing = "";
+      Reload();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Row(gap: 5, align: Align.Start, wrap: Wrapping.Wrap, w: "100%") {
+      Stack(gap: 3, w: Layout.AtLeast(Laptop) ? "300px" : "100%", shrink: 0) {
+        Row(gap: 2, align: Align.Center) {
+          Box(grow: 1, minW: "0") { SearchField("Find a person", value: search) { } }
+          Button("Find", onPress: Find, size: Size.Sm);
+        }
+        Stack(gap: 0, role: UiRole.List, label: "People found") {
+          foreach (var h in found) {
+            Pressable(onClick: () => Open(h.Id), label: h.Name, role: UiRole.ListItem, current: h.Id == open) {
+              Stack(gap: 0, px: 3, py: 2, borderBW: 1, border: Colors.Border, bg: h.Id == open ? Colors.Primary.Subtle : Colors.Surface) {
+                Text(h.Name, fontWeight: FontWeight.Medium);
+                Text(h.Email, fontSize: FontSize.Caption, color: Colors.TextMuted);
+              }
+            }
+          }
+        }
+        AdmissionList(log, "Today at the door", true, Undo);
+      }
+      Stack(gap: 5, grow: 1, minW: "0", w: Layout.AtLeast(Laptop) ? "auto" : "100%") {
+        if (open == Guid.Empty) {
+          EmptyState("Choose a person", body: "Find them by name or address to see whether they may come in.");
+        } else {
+          Row(gap: 3, align: Align.Center, wrap: Wrapping.Wrap) {
+            Text(view.Name, fontSize: FontSize.Heading, fontWeight: FontWeight.Semibold, grow: 1);
+            Button("Sell a membership", onPress: StartSelling, size: Size.Sm);
+          }
+          MembershipEntryBanner(view.Entry, "May come in", "May not come in");
+          Row(gap: 3, align: Align.End, wrap: Wrapping.Wrap) {
+            Box(w: "220px") { Field("Where", value: place, placeholder: "Main entrance"); }
+            Button("Check in", onPress: Admit, tone: Tone.Primary);
+          }
+          if (done != "") { Alert(done, tone: Tone.Success); }
+          if (problem != "") { Alert(problem, tone: Tone.Danger); }
+          Stack(gap: 3, role: (view.Cards.Count == 0) ? UiRole.Group : UiRole.List, label: "Memberships") {
+            if (view.Cards.Count == 0) { EmptyState("No membership", body: "Sell one to let them in."); }
+            foreach (var c in view.Cards) {
+              MembershipCardView(c) {
+                if (!c.Ended && !c.Paused) { Button("Pause", onPress: () => Ask("pause", c), size: Size.Sm, tone: Tone.Ghost); }
+                if (c.Paused) { Button("Resume", onPress: () => Resume(c), size: Size.Sm, tone: Tone.Ghost); }
+                if (!c.Ended && c.ValidUntil != null) { Button("Change end", onPress: () => Ask("extend", c), size: Size.Sm, tone: Tone.Ghost); }
+                if (!c.Ended) { Button("Renew", onPress: () => Renew(c), size: Size.Sm, tone: Tone.Ghost); }
+                if (!c.Ended && c.Mine) { Button("Transfer", onPress: () => Ask("transfer", c), size: Size.Sm, tone: Tone.Ghost); }
+                if (!c.Ended) { Button("End", onPress: () => Ask("end", c), size: Size.Sm, tone: Tone.Danger); }
+                if (!c.Ended && c.Unused > 0m) { Text("Unused: " + MembershipCard.PriceText(c.Unused, c.Currency), fontSize: FontSize.Caption, color: Colors.TextMuted, alignSelf: AlignSelf.Center); }
+              }
+            }
+          }
+          AdmissionList(view.Visits, "Their visits", false, null);
+        }
+      }
+    }
+    if (selling) {
+      Dialog("Sell " + view.Name + " a membership", onDismiss: StopSelling, subtitle: "It starts today unless you choose a day — or, for a plan that does, on the first visit.") {
+        Dropdown("Plan", value: plan, options: plans, placeholder: "Choose") { p => Text(p.Name + " — " + MembershipCard.PriceText(p.Price, p.Currency)); }
+        if (plan != null) { Text(plan!.Summary(), fontSize: FontSize.Caption, color: Colors.TextMuted); }
+        Box(w: "220px") { DatePicker("Starts", value: startsOn, clearable: true, placeholder: "Today"); }
+        if (plan != null && plan!.Renewable) { Checkbox("Renews automatically", value: autoRenew); }
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Row(gap: 2, justify: Justify.End) {
+          Button("Cancel", onPress: StopSelling, tone: Tone.Ghost);
+          Button("Sell it", onPress: Sell, tone: Tone.Primary);
+        }
+      }
+    }
+    if (changing != "") {
+      Dialog(changing == "pause" ? "Pause " + changingPlan : changing == "extend" ? "Change when " + changingPlan + " ends"
+             : changing == "transfer" ? "Transfer " + changingPlan : "End " + changingPlan + "?",
+             onDismiss: StopAsking,
+             subtitle: changing == "end" ? "It lets nobody in from now on, and any visits left on it are void. Say why — it is kept."
+               : changing == "transfer" ? "It ends for its holder and goes on — the same end, the visits left — for the person you name."
+               : "The change is kept with who made it and why.") {
+        if (changing == "pause") { Box(w: "220px") { DatePicker("Until", value: until, clearable: true, placeholder: "As long as allowed"); } }
+        if (changing == "extend") { Box(w: "220px") { DatePicker("Ends on", value: until); } }
+        if (changing == "transfer") { Field("To whom — a name or an address", value: to); }
+        Field("Why (kept with the change)", value: why);
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Row(gap: 2, justify: Justify.End) {
+          Button("Cancel", onPress: StopAsking, tone: Tone.Ghost);
+          Button(changing == "pause" ? "Pause it" : changing == "extend" ? "Change it" : changing == "transfer" ? "Transfer it" : "End it",
+                 onPress: Change, tone: changing == "end" ? Tone.Danger : Tone.Primary);
+        }
+      }
+    }
+  }
+}

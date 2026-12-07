@@ -1,0 +1,5 @@
+namespace Osysharp.Memberships;
+
+/// Somebody was refused at the door — `Admission.Reason` says why.
+[Event("Admission refused")]
+public sealed class AdmissionRefused { public Admission Admission; }
