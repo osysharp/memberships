@@ -64,7 +64,7 @@ public entity MembershipChange {
     var end = until ?? latest;
     if (end <= now) { throw new ValidationException("Pause it until a day still to come."); }
     if (end > latest) { throw new ValidationException($"{m.Plan.Name} may be paused for {allowance} more days — until {latest.ToString("d MMMM yyyy")} at most."); }
-    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Pause, Until = end, Reason = reason.Trim(), By = CurrentPrincipal() };
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Pause, Until = end, Reason = reason.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     return change;
   }
@@ -75,7 +75,7 @@ public entity MembershipChange {
     var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
     m.MayChangeOwn(App.Setting<MembershipsSetup>().MembersMayPause, "resume");
     if (m.PausedAt == null) { throw new ValidationException($"{m.Plan.Name} is not paused."); }
-    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Resume, Reason = reason.Trim(), By = CurrentPrincipal() };
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Resume, Reason = reason.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     return change;
   }
@@ -88,7 +88,7 @@ public entity MembershipChange {
     if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has ended; sell a new one instead."); }
     if (m.ValidFrom == null) { throw new ValidationException($"{m.Plan.Name} has not started yet, so it has no end to move."); }
     if (until <= DateTime.UtcNow) { throw new ValidationException("Choose an end still to come."); }
-    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Extend, Until = until, Reason = reason.Trim(), By = CurrentPrincipal() };
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Extend, Until = until, Reason = reason.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     return change;
   }
@@ -100,7 +100,7 @@ public entity MembershipChange {
     var m = Osysharp.Memberships.Membership.Single(x => x.Id == membership.Id);
     if (reason.Trim() == "") { throw new ValidationException("Say why — it is kept with the change."); }
     if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has already ended."); }
-    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.End, Reason = reason.Trim(), By = CurrentPrincipal() };
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.End, Reason = reason.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     return change;
   }
@@ -114,7 +114,7 @@ public entity MembershipChange {
     m.MayChangeOwn(App.Setting<MembershipsSetup>().HoldersMayTransfer, "transfer");
     if (m.EndedAt != null) { throw new ValidationException($"{m.Plan.Name} has ended."); }
     if (to.Id == m.Holder.Id) { throw new ValidationException("They already hold it."); }
-    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Transfer, To = to, Reason = reason.Trim(), By = CurrentPrincipal() };
+    var change = new MembershipChange { Membership = m, Kind = MembershipChangeKind.Transfer, To = to, Reason = reason.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     return MembershipChange.Single(c => c.Id == change.Id);
   }
@@ -126,7 +126,7 @@ public entity MembershipChange {
     if (a.State != AdmissionState.Admitted || a.Membership == null) { throw new ValidationException("Only an admission that let somebody in can be undone."); }
     if (a.UndoneAt != null) { throw new ValidationException("That admission was already undone."); }
     var change = new MembershipChange { Membership = a.Membership!, Kind = MembershipChangeKind.UndoAdmission, Admission = a,
-                                        Reason = reason.Trim(), By = CurrentPrincipal() };
+                                        Reason = reason.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     return change;
   }

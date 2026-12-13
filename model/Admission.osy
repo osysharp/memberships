@@ -64,7 +64,7 @@ public entity Admission {
     if (!AdmitsMembers && !(App.Setting<MembershipsSetup>().MembersCheckIn && ActsForMember(person))) {
       throw new NotAuthorized("Only the desk can check somebody in here.");
     }
-    var a = new Admission { Person = person, Place = place.Trim(), By = CurrentPrincipal() };
+    var a = new Admission { Person = person, Place = place.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     var decided = Admission.Include(x => x.Membership.Plan).Single(x => x.Id == a.Id);
     if (decided.State == AdmissionState.Admitted) { Raise(new MemberAdmitted { Admission = decided }); }

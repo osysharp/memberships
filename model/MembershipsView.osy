@@ -32,7 +32,7 @@ public class MembershipsView {
 
   /// The signed-in person's memberships.
   public static MembershipsView Mine() {
-    var me = CurrentPrincipal();
+    var me = Principal.Current();
     return me == null ? new MembershipsView() : OfPerson(me!);
   }
 }

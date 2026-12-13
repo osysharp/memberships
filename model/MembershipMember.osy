@@ -35,7 +35,7 @@ public entity MembershipMember {
     if (on >= m.Plan.People) {
       throw new ValidationException(m.Plan.People == 1 ? $"{m.Plan.Name} is for one person." : $"{m.Plan.Name} is for {m.Plan.People} people, and has them.");
     }
-    var added = new MembershipMember { Membership = m, Member = person, AddedBy = CurrentPrincipal() };
+    var added = new MembershipMember { Membership = m, Member = person, AddedBy = Principal.Current() };
     UnitOfWork.Commit();
     return added;
   }

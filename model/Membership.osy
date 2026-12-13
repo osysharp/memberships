@@ -88,7 +88,7 @@ public entity Membership {
 
   /// Is this call the system — a run, a handler — rather than a person? Every function here is
   /// `[Authorize(IsAuthenticated)]` or stricter, which refuses a request with nobody signed in before its first line.
-  internal static bool RunBySystem() { return CurrentPrincipal() == null; }
+  internal static bool RunBySystem() { return Principal.Current() == null; }
 
   /// Refuses unless the caller sells memberships, or the app's `allowed` setting lets the holder do it themselves.
   internal void MayChangeOwn(bool allowed, string what) {
@@ -187,7 +187,7 @@ public entity Membership {
     var m = new Membership {
       Holder = holder, Plan = fresh, ValidFrom = from, ValidUntil = from == null ? null : fresh.EndFrom(from.Value),
       Unlimited = fresh.Visits == 0, Visits = fresh.Visits, Price = price ?? fresh.Price, Reference = reference,
-      SoldBy = CurrentPrincipal(), AutoRenew = autoRenew && fresh.Renewable, RenewalOf = renewalOf,
+      SoldBy = Principal.Current(), AutoRenew = autoRenew && fresh.Renewable, RenewalOf = renewalOf,
     };
     UnitOfWork.Commit();
     Raise(new MembershipSold { Membership = m });
